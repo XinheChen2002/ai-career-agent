@@ -20,4 +20,12 @@ export interface Job {
 // so re-running the seed updates a job instead of duplicating it.
 export interface JobDocument extends Omit<Job, 'id'> {
   _id: string;
+  /** Ids of this job in outside datasets, e.g. { onet: "15-2051.00" }. Absent on hand-written jobs. */
+  externalIds?: { onet?: string };
+  /** Set on jobs created from an outside dataset, e.g. "onet". */
+  source?: string;
+  /** Version of the outside dataset; null when it could not be confirmed. */
+  sourceVersion?: string | null;
+  /** When the outside data was last applied to this job. */
+  syncedAt?: Date;
 }

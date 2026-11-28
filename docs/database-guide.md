@@ -296,14 +296,16 @@ await mongod.stop();
 ## 6. 对应的 HTTP 接口
 
 HTTP 接口由 A 负责，以 [`endpoints.md`](endpoints.md) 为准。下表只说明每个集合会被哪些接口用到。
-除 `GET /jobs` 外，路径都来自操作指南里的设计示例，尚未最终确定，也都没有实现。
+除 `GET /jobs` 外都还没有实现，实现时细节可能调整。
 
 | 集合 | 接口 | 状态 |
 | --- | --- | --- |
-| `jobs` | `GET /jobs` | Checkpoint 1 实现；数据层的 `getJobs()` 已就绪，HTTP 层待写 |
-| `jobs`、`skills` | 管理员对职业和技能的增删改 | 规划中，路径待定 |
-| `users` | 注册、登录、读取和修改个人资料 | 规划中，路径待定 |
-| `plans` | `GET /plans`、`GET /plans/:planId` | 规划中 |
+| `jobs` | `GET /jobs` | 已实现 |
+| `jobs` | `GET /jobs/:jobId`；管理员：`POST /jobs`、`PATCH /jobs/:jobId`、`DELETE /jobs/:jobId` | 规划中 |
+| `skills` | `GET /skills`；管理员：`POST /skills`、`PATCH /skills/:skillId`、`DELETE /skills/:skillId` | 规划中 |
+| `users` | `POST /auth/register`、`POST /auth/login`、`GET /users/me`、`PATCH /users/me` | 规划中 |
+| `users`、`jobs` | `GET /jobs/:jobId/skill-gap` | 规划中 |
+| `plans` | `GET /plans`、`GET /plans/:planId`、`PATCH /plans/:planId` | 规划中 |
 | `plans` | `PATCH /plans/:planId/tasks/:taskId` | 规划中 |
 | `generation_tasks` | `POST /generation-tasks`、`GET /generation-tasks/:taskId` | 规划中 |
 

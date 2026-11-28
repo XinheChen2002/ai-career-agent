@@ -16,7 +16,11 @@
     "test": "vitest run",
     "test:watch": "vitest",
     "test:unit": "vitest run unit.test --passWithNoTests",
-    "test:e2e": "vitest run e2e.test"
+    "test:e2e": "vitest run e2e.test",
+    "analyze": "tsx src/db/analyze-data.ts",
+    "sync:onet": "tsx src/scripts/syncOnet.ts",
+    "publish:onet": "tsx src/scripts/publishOnet.ts",
+    "publish:onet:apply": "tsx src/scripts/publishOnet.ts --apply"
   },
   "dependencies": {
     "bcryptjs": "3.0.3",

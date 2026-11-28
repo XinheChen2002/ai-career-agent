@@ -45,10 +45,12 @@ Type: [`SkillDocument`](../server/src/types/skill.ts)
 | --- | --- | --- |
 | `_id` | string | Stable slug, e.g. `"pytorch"`. Every other collection refers to a skill by this id. |
 | `name` | string | Display name, e.g. `"PyTorch"`. |
-| `category` | string | Grouping for display and filtering, e.g. `"Deep Learning"`. |
-| `difficulty` | `"beginner"` \| `"intermediate"` \| `"advanced"` | |
-| `estimatedHours` | number | Rough study time for someone who has the prerequisites. |
-| `prerequisiteIds` | string[] | `_id`s of skills to learn first. Used to order a plan. Must not form a loop. |
+| `category` | string, optional | Grouping for display and filtering, e.g. `"Deep Learning"`. Absent on imported skills. |
+| `difficulty` | `"beginner"` \| `"intermediate"` \| `"advanced"`, optional | Absent means unknown, not easy. |
+| `estimatedHours` | number, optional | Rough study time for someone who has the prerequisites. Absent means unknown, not zero. |
+| `prerequisiteIds` | string[] | `_id`s of skills to learn first. Used to order a plan. Must not form a loop. `[]` if none are known. |
+| `source` | string, optional | Where an imported skill came from, e.g. `"onet"`. |
+| `externalId` | string, optional | The skill's id in `source`, e.g. O*NET element id `"2.A.1.e"`. |
 
 ### `jobs`
 
