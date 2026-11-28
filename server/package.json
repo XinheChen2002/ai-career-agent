@@ -20,7 +20,8 @@
     "analyze": "tsx src/db/analyze-data.ts",
     "sync:onet": "tsx src/scripts/syncOnet.ts",
     "publish:onet": "tsx src/scripts/publishOnet.ts",
-    "publish:onet:apply": "tsx src/scripts/publishOnet.ts --apply"
+    "publish:onet:apply": "tsx src/scripts/publishOnet.ts --apply",
+    "export:json": "tsx src/db/export-data.ts"
   },
   "dependencies": {
     "bcryptjs": "3.0.3",
