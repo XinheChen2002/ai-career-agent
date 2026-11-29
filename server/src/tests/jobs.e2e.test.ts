@@ -23,7 +23,7 @@ afterAll(async () => {
   await mongod.stop();
 });
 
-test('GET /jobs returns the jobs in the database', async () => {
+test('GET /api/jobs returns the jobs in the database', async () => {
   await jobsCollection().insertOne({
     _id: 'ai-engineer',
     title: 'AI Engineer',
@@ -35,7 +35,7 @@ test('GET /jobs returns the jobs in the database', async () => {
     ]
   });
 
-  const res = await request(app).get('/jobs');
+  const res = await request(app).get('/api/jobs');
 
   expect(res.status).toBe(200);
   expect(res.headers['content-type']).toMatch(/json/);
@@ -55,8 +55,8 @@ test('GET /jobs returns the jobs in the database', async () => {
   });
 });
 
-test('GET /jobs returns an empty list when there are no jobs', async () => {
-  const res = await request(app).get('/jobs');
+test('GET /api/jobs returns an empty list when there are no jobs', async () => {
+  const res = await request(app).get('/api/jobs');
 
   expect(res.status).toBe(200);
   expect(res.body).toEqual({ jobs: [] });
@@ -66,5 +66,5 @@ test('an unknown path returns 404 with a JSON error', async () => {
   const res = await request(app).get('/no-such-path');
 
   expect(res.status).toBe(404);
-  expect(res.body).toEqual({ error: 'Not found' });
+  expect(res.body).toEqual({ error: { code: 'NOT_FOUND', message: 'Not found' } });
 });

@@ -2,6 +2,8 @@
 //   npm run export:json            -> writes reports/data-export.json and prints a summary
 //   npm run export:json -- --stdout -> prints only the JSON (e.g. to pipe into jq)
 // Exports jobs (in the same shape GET /jobs returns), skills and jobSkills.
+// With --with-staging it also includes the raw O*NET records (onet_occupations_staging),
+// which the analysis notebook in this folder uses.
 // Users and plans are left out on purpose: they hold password hashes and personal data.
 
 import { existsSync, mkdirSync, writeFileSync } from 'node:fs';
@@ -18,6 +20,7 @@ const { getJobs } = await import('./jobs-repository.js');
 const { skillsCollection } = await import('./collections.js');
 
 const toStdout = process.argv.includes('--stdout');
+const withStaging = process.argv.includes('--with-staging');
 
 await connectDb(mongoUri, dbName);
 try {
@@ -30,7 +33,10 @@ try {
     ({ _id, ...rest }) => ({ id: _id, ...rest })
   );
 
-  const data = { exportedAt: new Date().toISOString(), database: dbName, jobs, skills, jobSkills };
+  const onetStaging = withStaging
+    ? await getDb().collection('onet_occupations_staging').find().sort({ sourceCode: 1 }).toArray()
+    : undefined;
+  const data = { exportedAt: new Date().toISOString(), database: dbName, jobs, skills, jobSkills, onetStaging };
   const json = JSON.stringify(data, null, 2);
 
   if (toStdout) {

@@ -1,4 +1,5 @@
 import { useEffect, useMemo, useState } from "react";
+import { analyzeCareerPath, loadJobTitles } from "./careerApi";
 
 /**
  * CareerAgentDashboard.jsx
@@ -7,29 +8,12 @@ import { useEffect, useMemo, useState } from "react";
  * - schemas.py: UserProfile, MarketSkillProfile, SkillGapResult, RoadmapResult, CareerState
  * - pipeline.py: CareerRecommendationPipeline.run() return shape
  *
- * Expected backend endpoint, if you use FastAPI:
- * POST http://localhost:8000/recommend
- *
- * Expected request body:
- * {
- *   current_job: string,
- *   target_job: string,
- *   user_background?: string,
- *   current_skills?: string[],
- *   time_frame?: string,
- *   location?: string
- * }
- *
- * Expected response body can be either:
- * 1) raw pipeline.py output:
- *    { status, input, normalized_input, graph_summary, available_jobs, recommendation_mode, message, result }
- * 2) CareerState-like output:
- *    { raw_profile, user_profile, market_profile, skill_gap, roadmap, final_report }
+ * Data comes from the Express server (server/) via ./careerApi.js, which returns
+ * the CareerState shape below: { raw_profile, user_profile, market_profile,
+ * skill_gap, roadmap, final_report, pipeline_meta }.
  */
 
-const API_BASE_URL = "https://ai-career-agent-backend-ft74.onrender.com";
-const RECOMMEND_ENDPOINT = `${API_BASE_URL}/recommend`;
-const JOBS_ENDPOINT = `${API_BASE_URL}/jobs`;
+// Data now comes from the Express server through ./careerApi.js.
 
 const EMPTY_STATE = {
   raw_profile: {},
@@ -131,154 +115,6 @@ function toArray(value) {
       .filter(Boolean);
   }
   return [];
-}
-
-function firstDefined(...values) {
-  return values.find((value) => value !== undefined && value !== null && value !== "") ?? "";
-}
-
-function roadmapToWeeklyPlan(roadmap) {
-  if (!roadmap) return [];
-
-  if (Array.isArray(roadmap)) {
-    return roadmap.map((item, index) => {
-      if (typeof item === "string") return item;
-
-      const step = firstDefined(item.step, index + 1);
-      const skill = firstDefined(item.skill, "Skill");
-      const goal = firstDefined(item.learning_goal, "Build practical understanding.");
-      const action = firstDefined(item.suggested_action, "Complete a small exercise or mini project.");
-
-      return `Step ${step} · ${skill}: ${goal} ${action}`;
-    });
-  }
-
-  if (Array.isArray(roadmap.weekly_plan)) {
-    return roadmap.weekly_plan;
-  }
-
-  return [];
-}
-
-function normalizeApiResponse(apiData, submittedForm = {}) {
-  // Case 1: backend already returns CareerState-like data.
-  if (apiData?.user_profile || apiData?.skill_gap || apiData?.roadmap || apiData?.final_report) {
-    return {
-      ...EMPTY_STATE,
-      ...apiData,
-      raw_profile: apiData.raw_profile ?? submittedForm,
-      user_profile: {
-        ...EMPTY_STATE.user_profile,
-        ...apiData.user_profile,
-        current_role: firstDefined(apiData.user_profile?.current_role, submittedForm.current_role),
-        target_role: firstDefined(apiData.user_profile?.target_role, submittedForm.target_role),
-        current_skills: toArray(firstDefined(apiData.user_profile?.current_skills, submittedForm.current_skills)),
-        background: firstDefined(apiData.user_profile?.background, submittedForm.background),
-        time_frame: firstDefined(apiData.user_profile?.time_frame, submittedForm.time_frame, "12 weeks"),
-        location: firstDefined(apiData.user_profile?.location, submittedForm.location),
-      },
-      market_profile: {
-        target_role: firstDefined(apiData.market_profile?.target_role, submittedForm.target_role),
-        required_skills: toArray(apiData.market_profile?.required_skills),
-      },
-      skill_gap: {
-        current_skills: toArray(apiData.skill_gap?.current_skills),
-        target_skills: toArray(apiData.skill_gap?.target_skills),
-        shared_skills: toArray(apiData.skill_gap?.shared_skills),
-        missing_skills: toArray(apiData.skill_gap?.missing_skills),
-      },
-      roadmap: {
-        target_role: firstDefined(apiData.roadmap?.target_role, submittedForm.target_role),
-        time_frame: firstDefined(apiData.roadmap?.time_frame, submittedForm.time_frame, "12 weeks"),
-        weekly_plan: roadmapToWeeklyPlan(apiData.roadmap),
-      },
-      pipeline_meta: {
-        ...EMPTY_STATE.pipeline_meta,
-        status: firstDefined(apiData.status, "success"),
-        message: firstDefined(apiData.message),
-      },
-    };
-  }
-
-  // Case 2: backend returns raw pipeline.py output.
-  const result = apiData?.result ?? {};
-  const skills = result.skills ?? {};
-  const input = apiData?.input ?? {};
-
-  const currentRole = firstDefined(input.current_job, submittedForm.current_role);
-  const targetRole = firstDefined(input.target_job, submittedForm.target_role);
-  const background = firstDefined(input.user_background, submittedForm.background);
-  const timeFrame = firstDefined(submittedForm.time_frame, "12 weeks");
-  const location = firstDefined(submittedForm.location);
-
-  const currentSkillsFromForm = toArray(submittedForm.current_skills);
-  const currentSkillsFromPipeline = toArray(skills.current);
-  const currentSkills = currentSkillsFromPipeline.length ? currentSkillsFromPipeline : currentSkillsFromForm;
-  const targetSkills = toArray(skills.target);
-  const sharedSkills = toArray(skills.shared);
-  const missingSkills = toArray(skills.missing);
-
-  return {
-    ...EMPTY_STATE,
-    raw_profile: {
-      current_job: currentRole,
-      target_job: targetRole,
-      user_background: background,
-      current_skills: currentSkillsFromForm,
-      time_frame: timeFrame,
-      location,
-    },
-    user_profile: {
-      current_role: currentRole,
-      target_role: targetRole,
-      current_skills: currentSkills,
-      background,
-      time_frame: timeFrame,
-      location,
-    },
-    market_profile: {
-      target_role: targetRole,
-      required_skills: targetSkills,
-    },
-    skill_gap: {
-      current_skills: currentSkills,
-      target_skills: targetSkills,
-      shared_skills: sharedSkills,
-      missing_skills: missingSkills,
-    },
-    roadmap: {
-      target_role: targetRole,
-      time_frame: timeFrame,
-      weekly_plan: roadmapToWeeklyPlan(result.roadmap),
-    },
-    final_report: firstDefined(result.explanation, apiData.message),
-    pipeline_meta: {
-      status: firstDefined(apiData.status, "success"),
-      message: firstDefined(apiData.message),
-      recommendation_mode: firstDefined(apiData.recommendation_mode),
-      transition_distance: result.transition_distance ?? null,
-      transition_path: toArray(result.transition_path),
-      graph_summary: apiData.graph_summary ?? null,
-      available_jobs: toArray(apiData.available_jobs),
-    },
-  };
-}
-
-function buildRequestBody(form) {
-  const currentSkills = toArray(form.current_skills);
-
-  return {
-    // These names align with pipeline.py run_pipeline(...)
-    current_job: form.current_role.trim(),
-    target_job: form.target_role.trim(),
-    user_background: form.background.trim(),
-
-    // These extra fields align with schemas.py UserProfile.
-    // The current pipeline may ignore them, but keeping them here makes future backend expansion easier.
-    current_skills: currentSkills,
-    time_frame: form.time_frame.trim() || "12 weeks",
-    location: form.location.trim(),
-  };
 }
 
 function SkillBadge({ label, type = "neutral" }) {
@@ -662,36 +498,21 @@ export default function CareerAgentDashboard() {
   ];
 
   async function loadJobs() {
-  setJobsLoading(true);
+    setJobsLoading(true);
 
-  try {
-    const response = await fetch(JOBS_ENDPOINT);
-
-    if (!response.ok) {
-      throw new Error(`Backend returned ${response.status} while loading jobs.`);
+    try {
+      setAvailableJobs(await loadJobTitles());
+    } catch (err) {
+      console.error("Failed to load jobs:", err);
+      setError(err.message || "Failed to load available jobs from backend.");
+    } finally {
+      setJobsLoading(false);
     }
-
-    const data = await response.json();
-    console.log("Jobs response from backend:", data);
-
-    const jobs = Array.isArray(data)
-      ? data
-      : Array.isArray(data.jobs)
-        ? data.jobs
-        : [];
-
-    setAvailableJobs(jobs);
-  } catch (err) {
-    console.error("Failed to load jobs:", err);
-    setError(err.message || "Failed to load available jobs from backend.");
-  } finally {
-    setJobsLoading(false);
   }
-}
 
-useEffect(() => {
-  loadJobs();
-}, []);
+  useEffect(() => {
+    loadJobs();
+  }, []);
 
   const headerText = useMemo(() => {
     const current = state.user_profile.current_role || "Unknown";
@@ -704,24 +525,7 @@ useEffect(() => {
     setError("");
 
     try {
-      const requestBody = buildRequestBody(form);
-      const response = await fetch(RECOMMEND_ENDPOINT, {
-        method: "POST",
-        headers: { "Content-Type": "application/json" },
-        body: JSON.stringify(requestBody),
-      });
-
-      if (!response.ok) {
-        throw new Error(`Backend returned ${response.status}. Check backend/main.py endpoint and CORS settings.`);
-      }
-
-      const apiData = await response.json();
-      const normalizedState = normalizeApiResponse(apiData, form);
-
-      setState(normalizedState);
-      if (normalizedState.pipeline_meta.available_jobs.length) {
-        setAvailableJobs(normalizedState.pipeline_meta.available_jobs);
-      }
+      setState(await analyzeCareerPath(form));
       setShowForm(false);
       setTab("gap");
     } catch (err) {

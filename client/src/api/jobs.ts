@@ -1,5 +1,6 @@
-// Calls to the server's /jobs endpoints. These types mirror
+// Calls to the server's /api/jobs endpoints. These types mirror
 // server/src/types/job.ts -- keep the two in step.
+import { api } from './http.ts';
 
 export interface JobSkill {
   id: string;
@@ -14,14 +15,17 @@ export interface Job {
   skills: JobSkill[];
 }
 
-const API_URL = import.meta.env.VITE_API_URL ?? 'http://localhost:6790';
+export interface SkillGap {
+  have: JobSkill[];
+  missing: JobSkill[];
+}
 
-/** GET /jobs. Throws if the server can't be reached or answers with an error. */
+/** GET /api/jobs (public). */
 export async function fetchJobs(): Promise<Job[]> {
-  const res = await fetch(`${API_URL}/jobs`);
-  if (!res.ok) {
-    throw new Error(`The server answered ${res.status}`);
-  }
-  const body: { jobs: Job[] } = await res.json();
-  return body.jobs;
+  return (await api<{ jobs: Job[] }>('GET', '/jobs')).jobs;
+}
+
+/** GET /api/jobs/:jobId/gap (job seekers). */
+export function fetchGap(jobId: string): Promise<SkillGap> {
+  return api('GET', `/jobs/${encodeURIComponent(jobId)}/gap`);
 }

@@ -64,7 +64,7 @@ test('skill prerequisites exist and never loop back', () => {
 test('every plan refers to an existing user, job and skills', () => {
   for (const plan of plansSeed) {
     expect(userIds, plan.title).toContain(plan.userId.toHexString());
-    expect(jobIds, plan.title).toContain(plan.jobId);
+    expect(jobIds, plan.title).toContain(plan.targetJobId);
     expect(hasNoDuplicates(plan.tasks.map((t) => t.id))).toBe(true);
     for (const task of plan.tasks) {
       expect(skillIds, `${plan.title} -> ${task.skillId}`).toContain(task.skillId);

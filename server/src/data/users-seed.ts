@@ -19,9 +19,10 @@ export const usersSeed: Omit<UserDocument, 'passwordHash'>[] = [
   {
     _id: seedUserIds.admin,
     email: 'admin@example.com',
-    displayName: 'Admin',
+    name: 'Admin',
     role: 'admin',
-    currentRole: 'Site administrator',
+    currentJobId: null,
+    targetJobId: null,
     skillIds: [],
     createdAt: new Date('2026-11-01T00:00:00Z')
   },
@@ -29,9 +30,10 @@ export const usersSeed: Omit<UserDocument, 'passwordHash'>[] = [
     // No AI background: works in a traditional industry.
     _id: seedUserIds.maya,
     email: 'maya@example.com',
-    displayName: 'Maya',
-    role: 'user',
-    currentRole: 'Accountant',
+    name: 'Maya',
+    role: 'jobseeker',
+    currentJobId: null,
+    targetJobId: 'ai-engineer',
     skillIds: [],
     createdAt: new Date('2026-11-02T00:00:00Z')
   },
@@ -39,9 +41,10 @@ export const usersSeed: Omit<UserDocument, 'passwordHash'>[] = [
     // Traditional software background with scattered AI knowledge.
     _id: seedUserIds.leo,
     email: 'leo@example.com',
-    displayName: 'Leo',
-    role: 'user',
-    currentRole: 'Backend Developer',
+    name: 'Leo',
+    role: 'jobseeker',
+    currentJobId: null,
+    targetJobId: 'data-scientist',
     skillIds: ['python'],
     createdAt: new Date('2026-11-03T00:00:00Z')
   }
