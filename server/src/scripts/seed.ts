@@ -47,8 +47,16 @@ try {
 
   await upsertAll(skillsCollection(), [...skillsSeed]);
   await upsertAll(jobsCollection(), jobsSeed);
-  await upsertAll(usersCollection(), usersSeed.map((user) => ({ ...user, passwordHash })));
-  await upsertAll(plansCollection(), plansSeed);
+  // The sample users share a public password (see users-seed.ts), so they only
+  // go into a local database. A remote one (e.g. MongoDB Atlas) gets the
+  // catalog only; people register through the app.
+  const isLocal = /^mongodb:\/\/(localhost|127\.0\.0\.1|\[::1\])[:/]/.test(mongoUri) || mongoUri === 'mongodb://localhost';
+  if (isLocal) {
+    await upsertAll(usersCollection(), usersSeed.map((user) => ({ ...user, passwordHash })));
+    await upsertAll(plansCollection(), plansSeed);
+  } else {
+    console.log('Remote database: skipped the sample users and plans (local development only).');
+  }
 
   console.log(`Done. Database: "${dbName}".`);
 } finally {

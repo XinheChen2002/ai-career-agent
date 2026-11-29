@@ -45,7 +45,7 @@ async function request(method, path, body) {
       body: body === undefined ? undefined : JSON.stringify(body),
     });
   } catch {
-    throw new Error("Can't reach the server. Is it running?");
+    throw new Error(`Can't reach the server at ${API_URL}. Is it running, and is VITE_API_URL set for this deployment?`);
   }
   if (response.status === 204) return null;
   const data = await response.json().catch(() => null);

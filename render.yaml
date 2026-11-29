@@ -1,0 +1,26 @@
+# Render Blueprint for the Express server in server/.
+# Render dashboard -> New -> Blueprint -> pick this repo. Secrets marked
+# `sync: false` are asked for in the dashboard and never stored in git.
+services:
+  - type: web
+    name: ai-career-agent-server
+    runtime: node
+    rootDir: server
+    # --include=dev: the build needs TypeScript, which is a devDependency.
+    buildCommand: npm ci --include=dev && npm run build
+    startCommand: npm start
+    # Render hits this to decide the deploy is healthy. GET /api/jobs is public.
+    healthCheckPath: /api/jobs
+    envVars:
+      # server/.npmrc sets engine-strict, so Node must match package.json "engines" (22.x).
+      - key: NODE_VERSION
+        value: 22.12.0
+      # Render sets PORT itself; the server reads it.
+      - key: MONGODB_URI # the Atlas mongodb+srv:// connection string
+        sync: false
+      - key: DB_NAME
+        value: career-agent-1
+      - key: JWT_SECRET # signs login tokens; Render generates a random one
+        generateValue: true
+      - key: CLIENT_ORIGIN # your Vercel URL, e.g. https://xxx.vercel.app (no trailing slash)
+        sync: false
